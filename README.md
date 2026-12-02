@@ -91,6 +91,24 @@ curl -X POST http://localhost:3000/productos \
   -d '{"nombre":"Teclado","precio":2500,"descripcion":"Teclado RGB","stock":10}'
 ```
 
+## Probar con Postman
+
+La colección con las 10 pruebas de la práctica está en
+`postman/Practica-8.postman_collection.json`.
+
+1. Abrir Postman y hacer clic en el botón **Import**, arriba a la izquierda del
+   panel de colecciones.
+2. Elegir la pestaña **File** (o arrastrar el archivo a la ventana) y seleccionar
+   `postman/Practica-8.postman_collection.json` del proyecto.
+3. Presionar **Import**.
+4. Abrir la colección *Práctica 8 — API con JWT (MVC)*. Ya trae las variables
+   `baseUrl`, `token` y `productoId`; solo revisa que `baseUrl` sea
+   `http://localhost:3000`.
+5. Ejecutar las peticiones en orden (01, 02, 03...). La prueba 04 guarda el token
+   solo y la 08 guarda el id del producto, así que no hay que copiar nada a mano.
+   También se puede correr toda la colección con **Run collection** y ver los
+   tests en verde.
+
 ## Estructura del proyecto
 
 ```
