@@ -1,0 +1,6 @@
+
+# Archivos internos del editor
+.cloud-attachments/
+.env
+.freebuff/
+node_modules/
