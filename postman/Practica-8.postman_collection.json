@@ -1,0 +1,607 @@
+{
+  "info": {
+    "_postman_id": "8f2c5d1a-3b74-4e91-9a6c-1d0e5b7c4a20",
+    "name": "Práctica 8 — API con JWT (MVC)",
+    "description": "Colección con las 10 pruebas de la Práctica 8.\n\nAntes de ejecutar, revisa la variable baseUrl (por defecto http://localhost:3000) y que el servidor esté corriendo con npm start.\n\nEl token y el id del producto se guardan solos en las variables de la colección, no hace falta copiarlos a mano.\n\nLa prueba 1 registra el usuario ivan@itla.edu.do. Si vuelves a correr la colección completa, esa petición devolverá 409 porque el usuario ya existe (esa es precisamente la prueba 2). Si quieres empezar de cero, borra el usuario en MongoDB Atlas o cambia el email en las pruebas 1, 2, 4, 5a y 5b.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Registro exitoso (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201 Created', () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Devuelve el usuario registrado', () => {",
+              "  pm.expect(body.usuario.email).to.eql('ivan@itla.edu.do');",
+              "});",
+              "",
+              "pm.test('No devuelve la contraseña', () => {",
+              "  pm.expect(body.usuario.password).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ivan Minllete\",\n  \"email\": \"ivan@itla.edu.do\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/registro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "registro"
+          ]
+        },
+        "description": "Ruta pública. Crea el usuario y responde sin la contraseña."
+      }
+    },
+    {
+      "name": "02 - Registro con email repetido (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 409 Conflict', () => {",
+              "  pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test('Avisa que el email ya existe', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Ya existe un usuario con ese email');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ivan Minllete\",\n  \"email\": \"ivan@itla.edu.do\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/registro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "registro"
+          ]
+        },
+        "description": "Mismo body de la prueba 1: el email ya está registrado."
+      }
+    },
+    {
+      "name": "03 - Registro con campos incompletos (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 400 Bad Request', () => {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Pide los campos obligatorios', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Nombre, email y password son obligatorios');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Pedro\",\n  \"email\": \"pedro@itla.edu.do\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/registro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "registro"
+          ]
+        },
+        "description": "Falta el password, así que no se llega a la base de datos."
+      }
+    },
+    {
+      "name": "04 - Login exitoso (200 y guarda el token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Responde 200 OK', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Devuelve un token', () => {",
+              "  pm.expect(body.token).to.be.a('string').and.not.empty;",
+              "});",
+              "",
+              "// Guarda el token para que lo usen las rutas protegidas",
+              "pm.collectionVariables.set('token', body.token);",
+              "",
+              "pm.test('No devuelve la contraseña', () => {",
+              "  pm.expect(body.usuario.password).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ivan@itla.edu.do\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Ruta pública. El token dura 1 hora y se guarda en la variable token de la colección."
+      }
+    },
+    {
+      "name": "05a - Login con contraseña incorrecta (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401 Unauthorized', () => {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test('Usa el mensaje genérico', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Credenciales invalidas');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ivan@itla.edu.do\",\n  \"password\": \"claveMala\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "El email existe pero la contraseña no es correcta."
+      }
+    },
+    {
+      "name": "05b - Login con email inexistente (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401 Unauthorized', () => {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test('Devuelve el mismo mensaje que la prueba 05a', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Credenciales invalidas');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"noexiste@itla.edu.do\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "El mensaje es idéntico para no revelar si el correo está registrado."
+      }
+    },
+    {
+      "name": "06 - Listar productos sin token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200 OK', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Devuelve un arreglo de productos', () => {",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/productos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos"
+          ]
+        },
+        "description": "Ruta pública de lectura: no lleva Authorization."
+      }
+    },
+    {
+      "name": "07 - Crear producto sin token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 401 Unauthorized', () => {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test('Exige el token', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Token no proporcionado');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Teclado\",\n  \"precio\": 1500,\n  \"stock\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/productos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos"
+          ]
+        },
+        "description": "Sin el encabezado Authorization el middleware corta la petición."
+      }
+    },
+    {
+      "name": "08 - Crear producto con token (201 y guarda el id)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Responde 201 Created', () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test('Devuelve el producto creado', () => {",
+              "  pm.expect(body.producto.precio).to.eql(2500);",
+              "});",
+              "",
+              "// Guarda el id para las pruebas 09 y 10",
+              "pm.collectionVariables.set('productoId', body.producto._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Teclado mecanico\",\n  \"precio\": 2500,\n  \"descripcion\": \"Teclado RGB\",\n  \"stock\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/productos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos"
+          ]
+        },
+        "description": "Ruta protegida: usa el token guardado en la prueba 04."
+      }
+    },
+    {
+      "name": "09 - Obtener producto por id (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Responde 200 OK', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Es el producto que se acaba de crear', () => {",
+              "  pm.expect(body._id).to.eql(pm.collectionVariables.get('productoId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/productos/{{productoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos",
+            "{{productoId}}"
+          ]
+        },
+        "description": "Ruta pública. Usa el id guardado en la prueba 08."
+      }
+    },
+    {
+      "name": "10a - Actualizar producto con token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Responde 200 OK', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Guarda el precio nuevo', () => {",
+              "  pm.expect(body.producto.precio).to.eql(2200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"precio\": 2200,\n  \"stock\": 8\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/productos/{{productoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos",
+            "{{productoId}}"
+          ]
+        },
+        "description": "Ruta protegida. Actualiza solo los campos enviados."
+      }
+    },
+    {
+      "name": "10b - Eliminar producto con token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200 OK', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Confirma la eliminación', () => {",
+              "  pm.expect(pm.response.json().mensaje).to.eql('Producto eliminado');",
+              "});",
+              "",
+              "// Se borra el id para no reutilizar un producto que ya no existe",
+              "pm.collectionVariables.set('productoId', '');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/productos/{{productoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos",
+            "{{productoId}}"
+          ]
+        },
+        "description": "Ruta protegida. Si repites esta petición responde 404 porque el producto ya no existe."
+      }
+    }
+  ]
+}
